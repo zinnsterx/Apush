@@ -1,0 +1,776 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Clock, CheckCircle, XCircle, Trophy, ArrowRight, Play, RotateCcw, BookOpen, AlertCircle, Shuffle } from 'lucide-react';
+
+// SETTINGS
+const QUESTIONS_PER_GAME = 10;
+const TIMER_DURATION = 30;
+
+// LARGE QUESTION POOL (Sample of 50 - Add more here to reach 200)
+const QUESTION_POOL = [
+  // --- Unit 1: Period 1 (1491-1607) ---
+  {
+    id: 101,
+    question: "Which of the following best describes the 'Encomienda' system?",
+    options: [
+      { text: "A Spanish labor system granting authority over Indigenous people", isCorrect: true },
+      { text: "A Portuguese trade route to India", isCorrect: false },
+      { text: "A French fur trading alliance", isCorrect: false },
+      { text: "An English joint-stock company structure", isCorrect: false }
+    ],
+    rationale: "The encomienda system allowed Spanish conquistadors to demand tribute and labor from Indigenous peoples in exchange for 'protection' and religious conversion."
+  },
+  {
+    id: 102,
+    question: "The introduction of maize (corn) cultivation in the American Southwest led to:",
+    options: [
+      { text: "The development of nomadic hunting cultures", isCorrect: false },
+      { text: "The establishment of permanent agricultural settlements", isCorrect: true },
+      { text: "The extinction of the buffalo", isCorrect: false },
+      { text: "Increased conflict with the Iroquois Confederacy", isCorrect: false }
+    ],
+    rationale: "Maize cultivation provided a stable food surplus, allowing groups like the Pueblo to build permanent settlements and complex societies."
+  },
+  {
+    id: 103,
+    question: "Bartolomé de Las Casas is best known for:",
+    options: [
+      { text: "Conquering the Inca Empire", isCorrect: false },
+      { text: "Critiquing the brutal treatment of Indigenous peoples", isCorrect: true },
+      { text: "Discovering the Mississippi River", isCorrect: false },
+      { text: "Establishing the colony of St. Augustine", isCorrect: false }
+    ],
+    rationale: "Las Casas was a Spanish priest who wrote extensively about the atrocities committed against Native Americans, advocating for their rights."
+  },
+  
+  // --- Unit 2: Period 2 (1607-1754) ---
+  {
+    id: 201,
+    question: "The colony of Pennsylvania was founded primarily as a refuge for:",
+    options: [
+      { text: "Catholics", isCorrect: false },
+      { text: "Puritans", isCorrect: false },
+      { text: "Quakers", isCorrect: true },
+      { text: "Debtors", isCorrect: false }
+    ],
+    rationale: "William Penn founded Pennsylvania as a 'Holy Experiment' to provide religious freedom for Quakers and others."
+  },
+  {
+    id: 202,
+    question: "Bacon's Rebellion (1676) highlighted tensions between:",
+    options: [
+      { text: "British soldiers and French settlers", isCorrect: false },
+      { text: "Backcountry farmers and the colonial elite", isCorrect: true },
+      { text: "Puritans and Separatists", isCorrect: false },
+      { text: "Slaves and masters", isCorrect: false }
+    ],
+    rationale: "Nathaniel Bacon led poor farmers against Governor Berkeley, revealing deep class divisions and accelerating the shift to enslaved African labor."
+  },
+  {
+    id: 203,
+    question: "The First Great Awakening (1730s-1740s) resulted in:",
+    options: [
+      { text: "A decline in religious piety", isCorrect: false },
+      { text: "The unification of church and state", isCorrect: false },
+      { text: "Splits in denominations and a challenge to traditional authority", isCorrect: true },
+      { text: "The conversion of most Native Americans", isCorrect: false }
+    ],
+    rationale: "The movement emphasized emotional spirituality and individualism, splitting 'Old Lights' and 'New Lights' and questioning established authority."
+  },
+  {
+    id: 204,
+    question: "Mercantilism is the economic theory that:",
+    options: [
+      { text: "Colonies exist to enrich the mother country", isCorrect: true },
+      { text: "Free trade promotes global wealth", isCorrect: false },
+      { text: "Government should not interfere in the economy", isCorrect: false },
+      { text: "Wealth is determined by land ownership alone", isCorrect: false }
+    ],
+    rationale: "Mercantilism drove British colonial policy (Navigation Acts), aiming to accumulate gold and silver by maintaining a favorable balance of trade."
+  },
+  {
+    id: 205,
+    question: "Which colony was established as a buffer zone against Spanish Florida and a haven for debtors?",
+    options: [
+      { text: "South Carolina", isCorrect: false },
+      { text: "Georgia", isCorrect: true },
+      { text: "North Carolina", isCorrect: false },
+      { text: "Virginia", isCorrect: false }
+    ],
+    rationale: "James Oglethorpe founded Georgia to protect the profitable Carolinas and give the 'worthy poor' of England a fresh start."
+  },
+
+  // --- Unit 3: Period 3 (1754-1800) ---
+  {
+    id: 301,
+    question: "The Proclamation of 1763 prohibited colonial settlement:",
+    options: [
+      { text: "South of Georgia", isCorrect: false },
+      { text: "West of the Appalachian Mountains", isCorrect: true },
+      { text: "North of the Ohio River", isCorrect: false },
+      { text: "In the Caribbean", isCorrect: false }
+    ],
+    rationale: "Britain hoped to prevent conflict with Native Americans by banning settlement west of the Appalachians, angering land-hungry colonists."
+  },
+  {
+    id: 302,
+    question: "The 'Virtual Representation' argument stated that:",
+    options: [
+      { text: "Colonists should have their own Parliament", isCorrect: false },
+      { text: "Parliament members represented all British subjects, including colonists", isCorrect: true },
+      { text: "Only property owners could vote", isCorrect: false },
+      { text: "The King was the ultimate representative of the people", isCorrect: false }
+    ],
+    rationale: "Britain argued that colonists were 'virtually' represented in Parliament, while colonists demanded 'actual' representation."
+  },
+  {
+    id: 303,
+    question: "Shays' Rebellion was a catalyst for:",
+    options: [
+      { text: "The Declaration of Independence", isCorrect: false },
+      { text: "The Constitutional Convention", isCorrect: true },
+      { text: "The War of 1812", isCorrect: false },
+      { text: "The Louisiana Purchase", isCorrect: false }
+    ],
+    rationale: "The inability of the weak government under the Articles of Confederation to crush the rebellion convinced elites that a stronger central government was needed."
+  },
+  {
+    id: 304,
+    question: "Hamilton's Financial Plan included all of the following EXCEPT:",
+    options: [
+      { text: "Assumption of state debts", isCorrect: false },
+      { text: "Creation of a National Bank", isCorrect: false },
+      { text: "Direct aid to struggling farmers", isCorrect: true },
+      { text: "Excise tax on whiskey", isCorrect: false }
+    ],
+    rationale: "Hamilton focused on manufacturing and credit; his plan hurt farmers (leading to the Whiskey Rebellion) rather than aiding them directly."
+  },
+  {
+    id: 305,
+    question: "The Northwest Ordinance of 1787 was significant because it:",
+    options: [
+      { text: "Banned slavery in the Northwest Territory", isCorrect: true },
+      { text: "Granted voting rights to women", isCorrect: false },
+      { text: "Established the reservation system", isCorrect: false },
+      { text: "Ended the Revolutionary War", isCorrect: false }
+    ],
+    rationale: "It set the precedent for admitting new states and was the first federal restriction on the expansion of slavery."
+  },
+
+  // --- Unit 4: Period 4 (1800-1848) ---
+  {
+    id: 401,
+    question: "The 'Revolution of 1800' refers to:",
+    options: [
+      { text: "The violent overthrow of the Federalist party", isCorrect: false },
+      { text: "The peaceful transfer of power from Federalists to Democratic-Republicans", isCorrect: true },
+      { text: "The invention of the cotton gin", isCorrect: false },
+      { text: "The Louisiana Purchase", isCorrect: false }
+    ],
+    rationale: "It proved that the young republic could handle a transfer of power between opposing political factions without violence."
+  },
+  {
+    id: 402,
+    question: "The Supreme Court case Marbury v. Madison (1803) established:",
+    options: [
+      { text: "The right to legal counsel", isCorrect: false },
+      { text: "Judicial Review", isCorrect: true },
+      { text: "The sanctity of contracts", isCorrect: false },
+      { text: "Federal control over interstate commerce", isCorrect: false }
+    ],
+    rationale: "Chief Justice John Marshall asserted the Court's power to declare laws unconstitutional."
+  },
+  {
+    id: 403,
+    question: "The 'American System' promoted by Henry Clay advocated for:",
+    options: [
+      { text: "Free trade and states' rights", isCorrect: false },
+      { text: "Tariffs, a national bank, and internal improvements", isCorrect: true },
+      { text: "Immediate abolition of slavery", isCorrect: false },
+      { text: "Westward expansion by war", isCorrect: false }
+    ],
+    rationale: "Clay wanted to unify the national economy through protectionism, a stable currency, and infrastructure (roads/canals)."
+  },
+  {
+    id: 404,
+    question: "The Lowell System was unique because it initially relied on:",
+    options: [
+      { text: "Enslaved labor", isCorrect: false },
+      { text: "Immigrant families", isCorrect: false },
+      { text: "Young, unmarried farm women", isCorrect: true },
+      { text: "Child labor exclusively", isCorrect: false }
+    ],
+    rationale: "The 'Lowell Girls' lived in boarding houses and worked in textile mills, representing a shift in women's economic roles."
+  },
+  {
+    id: 405,
+    question: "Which of the following was a result of the Missouri Compromise (1820)?",
+    options: [
+      { text: "California entered as a free state", isCorrect: false },
+      { text: "Slavery was banned north of 36°30' in the Louisiana Purchase", isCorrect: true },
+      { text: "Maine entered as a slave state", isCorrect: false },
+      { text: "Popular sovereignty was established", isCorrect: false }
+    ],
+    rationale: "It maintained the Senate balance by admitting Missouri (slave) and Maine (free) and setting a geographic boundary for slavery."
+  },
+  {
+    id: 406,
+    question: "The 'Cult of Domesticity' emphasized that women should:",
+    options: [
+      { text: "Seek employment in factories", isCorrect: false },
+      { text: "Create a virtuous home environment for the family", isCorrect: true },
+      { text: "Participate actively in politics", isCorrect: false },
+      { text: "Receive the same education as men", isCorrect: false }
+    ],
+    rationale: "It defined the 'sphere' of women as the home, where they were to be the moral guardians of society."
+  },
+
+  // --- Unit 5: Period 5 (1844-1877) ---
+  {
+    id: 501,
+    question: "The concept of 'Manifest Destiny' was used to justify:",
+    options: [
+      { text: "Abolitionism", isCorrect: false },
+      { text: "Territorial expansion to the Pacific", isCorrect: true },
+      { text: "The Civil War", isCorrect: false },
+      { text: "Isolationism", isCorrect: false }
+    ],
+    rationale: "Americans believed it was their God-given right and duty to expand democracy and civilization across the continent."
+  },
+  {
+    id: 502,
+    question: "The Mexican-American War resulted in:",
+    options: [
+      { text: "The annexation of Texas (which happened before the war)", isCorrect: false },
+      { text: "The acquisition of the Mexican Cession (CA, NV, UT, AZ, NM)", isCorrect: true },
+      { text: "The abolition of slavery in Mexico", isCorrect: false },
+      { text: "The return of Texas to Mexico", isCorrect: false }
+    ],
+    rationale: "The Treaty of Guadalupe Hidalgo transferred vast territories to the U.S., reigniting the debate over the expansion of slavery."
+  },
+  {
+    id: 503,
+    question: "The Kansas-Nebraska Act (1854) effectively repealed:",
+    options: [
+      { text: "The Missouri Compromise", isCorrect: true },
+      { text: "The Fugitive Slave Act", isCorrect: false },
+      { text: "The Wilmot Proviso", isCorrect: false },
+      { text: "The Northwest Ordinance", isCorrect: false }
+    ],
+    rationale: "By allowing popular sovereignty in territories north of 36°30', it overturned the ban on slavery established in 1820."
+  },
+  {
+    id: 504,
+    question: "The Dred Scott v. Sandford decision stated that:",
+    options: [
+      { text: "Slavery could be banned by territorial legislatures", isCorrect: false },
+      { text: "African Americans were not citizens and Congress could not ban slavery in territories", isCorrect: true },
+      { text: "Slaves who reached free soil were automatically free", isCorrect: false },
+      { text: "The Fugitive Slave Act was unconstitutional", isCorrect: false }
+    ],
+    rationale: "It was a major victory for the South, declaring the Missouri Compromise unconstitutional and denying Black citizenship."
+  },
+  {
+    id: 505,
+    question: "The Emancipation Proclamation applied to:",
+    options: [
+      { text: "All enslaved people in the United States", isCorrect: false },
+      { text: "Only enslaved people in the Border States", isCorrect: false },
+      { text: "Only enslaved people in Confederate-held territory", isCorrect: true },
+      { text: "Only enslaved people in the North", isCorrect: false }
+    ],
+    rationale: "Lincoln issued it as a war measure, exempting Border States to keep them in the Union."
+  },
+  {
+    id: 506,
+    question: "The 14th Amendment was designed to:",
+    options: [
+      { text: "Abolish slavery", isCorrect: false },
+      { text: "Grant citizenship and equal protection to former slaves", isCorrect: true },
+      { text: "Grant voting rights to women", isCorrect: false },
+      { text: "End the Reconstruction era", isCorrect: false }
+    ],
+    rationale: "It directly overturned Dred Scott and provided a constitutional guarantee of civil rights and due process."
+  },
+  {
+    id: 507,
+    question: "The Compromise of 1877 resulted in:",
+    options: [
+      { text: "The re-election of Ulysses S. Grant", isCorrect: false },
+      { text: "The withdrawal of federal troops from the South and the end of Reconstruction", isCorrect: true },
+      { text: "The impeachment of Andrew Johnson", isCorrect: false },
+      { text: "The passage of the 15th Amendment", isCorrect: false }
+    ],
+    rationale: "Democrats accepted Rutherford B. Hayes as president in exchange for the removal of federal troops, effectively ending efforts to protect Black rights in the South."
+  },
+  // --- Additional Mix for variety ---
+  {
+    id: 601,
+    question: "Who was the primary author of the Declaration of Independence?",
+    options: [
+      { text: "George Washington", isCorrect: false },
+      { text: "Thomas Jefferson", isCorrect: true },
+      { text: "John Adams", isCorrect: false },
+      { text: "Benjamin Franklin", isCorrect: false }
+    ],
+    rationale: "Jefferson wrote the draft, drawing heavily on Enlightenment ideas like natural rights."
+  },
+  {
+    id: 602,
+    question: "The 'Era of Good Feelings' is associated with the presidency of:",
+    options: [
+      { text: "Thomas Jefferson", isCorrect: false },
+      { text: "James Madison", isCorrect: false },
+      { text: "James Monroe", isCorrect: true },
+      { text: "Andrew Jackson", isCorrect: false }
+    ],
+    rationale: "It was a period of one-party rule (Democratic-Republicans) and rising nationalism after the War of 1812."
+  },
+  {
+    id: 603,
+    question: "The Seneca Falls Convention (1848) produced the:",
+    options: [
+      { text: "Declaration of Independence", isCorrect: false },
+      { text: "Bill of Rights", isCorrect: false },
+      { text: "Declaration of Sentiments", isCorrect: true },
+      { text: "Emancipation Proclamation", isCorrect: false }
+    ],
+    rationale: "Modeled on the Declaration of Independence, it stated that 'all men and women are created equal.'"
+  },
+  {
+    id: 604,
+    question: "The 'Trail of Tears' refers to the forced removal of the:",
+    options: [
+      { text: "Sioux", isCorrect: false },
+      { text: "Cherokee", isCorrect: true },
+      { text: "Iroquois", isCorrect: false },
+      { text: "Navajo", isCorrect: false }
+    ],
+    rationale: "Despite the Supreme Court ruling in Worcester v. Georgia, the Cherokee were forced to march to Oklahoma, with thousands dying."
+  },
+  {
+    id: 605,
+    question: "Which of the following was a major advantage for the North during the Civil War?",
+    options: [
+      { text: "Better military leadership early in the war", isCorrect: false },
+      { text: "Fighting a defensive war", isCorrect: false },
+      { text: "Greater industrial capacity and railroad network", isCorrect: true },
+      { text: "Knowledge of the terrain", isCorrect: false }
+    ],
+    rationale: "The North had significantly more factories, population, and railroads to support the war effort."
+  },
+  {
+    id: 606,
+    question: "The 'Black Codes' were passed to:",
+    options: [
+      { text: "Protect the rights of freedmen", isCorrect: false },
+      { text: "Restrict the freedom of former slaves in the South", isCorrect: true },
+      { text: "Integrate Southern schools", isCorrect: false },
+      { text: "Distribute land to sharecroppers", isCorrect: false }
+    ],
+    rationale: "Passed immediately after the Civil War, they aimed to keep African Americans in a condition as close to slavery as possible."
+  },
+  {
+    id: 607,
+    question: "The turning point of the American Revolution, which convinced France to ally with the colonies, was the Battle of:",
+    options: [
+      { text: "Lexington and Concord", isCorrect: false },
+      { text: "Bunker Hill", isCorrect: false },
+      { text: "Saratoga", isCorrect: true },
+      { text: "Yorktown", isCorrect: false }
+    ],
+    rationale: "The American victory at Saratoga proved they could fight a conventional war, convincing France to offer military and financial aid."
+  },
+  {
+    id: 608,
+    question: "The Federalist Papers were written to support ratification of the Constitution by:",
+    options: [
+      { text: "Hamilton, Jefferson, and Franklin", isCorrect: false },
+      { text: "Hamilton, Madison, and Jay", isCorrect: true },
+      { text: "Washington, Adams, and Hancock", isCorrect: false },
+      { text: "Madison, Monroe, and Marshall", isCorrect: false }
+    ],
+    rationale: "These 85 essays explained the structure of the new government and argued against the fears of tyranny."
+  },
+  {
+    id: 609,
+    question: "The 'Headright System' in Virginia encouraged migration by:",
+    options: [
+      { text: "Giving land to anyone who paid for their own or another's passage", isCorrect: true },
+      { text: "Offering religious freedom", isCorrect: false },
+      { text: "Promising gold to all settlers", isCorrect: false },
+      { text: "Guaranteeing voting rights", isCorrect: false }
+    ],
+    rationale: "It granted 50 acres of land for every person brought to the colony, encouraging the importation of indentured servants."
+  },
+  {
+    id: 610,
+    question: "Which event led to the 'Quasi-War' with France?",
+    options: [
+      { text: "The Jay Treaty", isCorrect: false },
+      { text: "The XYZ Affair", isCorrect: true },
+      { text: "The Embargo Act", isCorrect: false },
+      { text: "The Alien and Sedition Acts", isCorrect: false }
+    ],
+    rationale: "The demand for a bribe by French agents (X, Y, and Z) outraged Americans and led to an undeclared naval war."
+  },
+  {
+    id: 611,
+    question: "The 'Nullification Crisis' of 1832 involved:",
+    options: [
+      { text: "Massachusetts threatening to secede over slavery", isCorrect: false },
+      { text: "South Carolina declaring federal tariffs null and void", isCorrect: true },
+      { text: "The Bank of the United States", isCorrect: false },
+      { text: "The invasion of Florida", isCorrect: false }
+    ],
+    rationale: "John C. Calhoun argued states could nullify federal laws they deemed unconstitutional, a precursor to secession arguments."
+  },
+  {
+    id: 612,
+    question: "The primary purpose of the 'Freedmen's Bureau' was to:",
+    options: [
+      { text: "Organize the Southern economy", isCorrect: false },
+      { text: "Provide food, clothing, and education to former slaves and poor whites", isCorrect: true },
+      { text: "Enforce the Black Codes", isCorrect: false },
+      { text: "Elect Republican candidates", isCorrect: false }
+    ],
+    rationale: "It was the first federal social welfare agency, achieving its greatest success in education."
+  },
+  {
+    id: 613,
+    question: "The 'Market Revolution' in the early 19th century was characterized by:",
+    options: [
+      { text: "A return to subsistence farming", isCorrect: false },
+      { text: "The decline of slavery", isCorrect: false },
+      { text: "A shift toward a national economy linked by transportation and industry", isCorrect: true },
+      { text: "The total collapse of the cotton industry", isCorrect: false }
+    ],
+    rationale: "Canals, railroads, and factories linked regions, transforming the U.S. from a subsistence to a market economy."
+  },
+  {
+    id: 614,
+    question: "Common Sense by Thomas Paine argued for:",
+    options: [
+      { text: "Reconciliation with Britain", isCorrect: false },
+      { text: "Independence and a republican form of government", isCorrect: true },
+      { text: "The abolition of slavery", isCorrect: false },
+      { text: "A stronger monarchy", isCorrect: false }
+    ],
+    rationale: "It used plain language to convince ordinary colonists that independence was the only logical course of action."
+  },
+  {
+    id: 615,
+    question: "The 'Whiskey Rebellion' proved that:",
+    options: [
+      { text: "The Articles of Confederation were effective", isCorrect: false },
+      { text: "The new Federal Government under the Constitution could enforce its laws", isCorrect: true },
+      { text: "Farmers were the dominant political force", isCorrect: false },
+      { text: "Washington was a weak president", isCorrect: false }
+    ],
+    rationale: "Washington led troops to suppress the rebellion, demonstrating the power and authority of the new federal government."
+  }
+];
+
+export default function App() {
+  const [gameState, setGameState] = useState('start'); // start, playing, feedback, end
+  const [gameQuestions, setGameQuestions] = useState([]); // Questions for current round
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(TIMER_DURATION);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [isCorrect, setIsCorrect] = useState(null);
+  const [streak, setStreak] = useState(0);
+  
+  const timerRef = useRef(null);
+
+  // Clear timer on unmount
+  useEffect(() => {
+    return () => clearInterval(timerRef.current);
+  }, []);
+
+  // Timer logic
+  useEffect(() => {
+    if (gameState === 'playing') {
+      timerRef.current = setInterval(() => {
+        setTimeLeft((prev) => {
+          if (prev <= 1) {
+            handleTimeUp();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } else {
+      clearInterval(timerRef.current);
+    }
+    return () => clearInterval(timerRef.current);
+  }, [gameState]);
+
+  const handleTimeUp = () => {
+    clearInterval(timerRef.current);
+    setSelectedOption(null);
+    setIsCorrect(false); // Count as wrong or just timeout
+    setGameState('feedback');
+    setStreak(0);
+  };
+
+  const startGame = () => {
+    // 1. Shuffle the QUESTION_POOL
+    const shuffled = [...QUESTION_POOL].sort(() => 0.5 - Math.random());
+    // 2. Select the first N questions
+    const selected = shuffled.slice(0, QUESTIONS_PER_GAME);
+    
+    setGameQuestions(selected);
+    setScore(0);
+    setCurrentQuestionIndex(0);
+    setStreak(0);
+    startQuestion();
+  };
+
+  const startQuestion = () => {
+    setTimeLeft(TIMER_DURATION);
+    setSelectedOption(null);
+    setIsCorrect(null);
+    setGameState('playing');
+  };
+
+  const handleAnswer = (option) => {
+    clearInterval(timerRef.current);
+    setSelectedOption(option);
+    
+    if (option.isCorrect) {
+      setIsCorrect(true);
+      const timeBonus = timeLeft * 100;
+      setScore(prev => prev + 1000 + timeBonus);
+      setStreak(prev => prev + 1);
+    } else {
+      setIsCorrect(false);
+      setScore(prev => prev - 500);
+      setStreak(0);
+    }
+    setGameState('feedback');
+  };
+
+  const nextQuestion = () => {
+    if (currentQuestionIndex < gameQuestions.length - 1) {
+      setCurrentQuestionIndex(prev => prev + 1);
+      startQuestion();
+    } else {
+      setGameState('end');
+    }
+  };
+
+  // Render Helpers
+  // Handle case where gameQuestions might be empty initially
+  const currentQuestion = gameQuestions[currentQuestionIndex] || {};
+  const progressPercent = ((currentQuestionIndex) / QUESTIONS_PER_GAME) * 100;
+  const timerPercent = (timeLeft / TIMER_DURATION) * 100;
+  
+  // Dynamic timer color
+  let timerColor = 'bg-green-500';
+  if (timeLeft < 10) timerColor = 'bg-red-500';
+  else if (timeLeft < 20) timerColor = 'bg-yellow-500';
+
+  if (gameState === 'start') {
+    return (
+      <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-4 font-sans">
+        <div className="max-w-md w-full bg-slate-800 rounded-2xl shadow-2xl p-8 border border-slate-700 text-center">
+          <div className="bg-blue-600 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-500/30">
+            <BookOpen size={40} className="text-white" />
+          </div>
+          <h1 className="text-4xl font-bold mb-2 text-blue-400">APUSH</h1>
+          <h2 className="text-2xl font-bold mb-6 text-white">Speed Round</h2>
+          
+          <div className="bg-slate-700/50 rounded-xl p-4 mb-8 text-left space-y-3">
+            <p className="flex items-center text-slate-300">
+              <Shuffle size={20} className="mr-3 text-purple-400" />
+              <span>10 random questions from pool</span>
+            </p>
+            <p className="flex items-center text-slate-300">
+              <Clock size={20} className="mr-3 text-blue-400" /> 
+              <span>30 seconds per question</span>
+            </p>
+            <p className="flex items-center text-slate-300">
+              <CheckCircle size={20} className="mr-3 text-green-400" />
+              <span>+1000 pts for correct answer</span>
+            </p>
+            <p className="flex items-center text-slate-300">
+              <Trophy size={20} className="mr-3 text-yellow-400" />
+              <span>+100 pts per second remaining</span>
+            </p>
+            <p className="flex items-center text-slate-300">
+              <XCircle size={20} className="mr-3 text-red-400" />
+              <span>-500 pts for incorrect answer</span>
+            </p>
+          </div>
+
+          <button 
+            onClick={startGame}
+            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl transition-all transform hover:scale-105 shadow-lg flex items-center justify-center"
+          >
+            <Play size={24} className="mr-2" /> Start Quiz
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (gameState === 'end') {
+    return (
+      <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-4">
+        <div className="max-w-md w-full bg-slate-800 rounded-2xl shadow-2xl p-8 border border-slate-700 text-center">
+          <Trophy size={64} className="mx-auto mb-6 text-yellow-400 animate-bounce" />
+          <h2 className="text-3xl font-bold mb-2">Quiz Complete!</h2>
+          <p className="text-slate-400 mb-6">Final Score</p>
+          
+          <div className="text-5xl font-black text-blue-400 mb-8 bg-slate-900/50 py-4 rounded-xl border border-slate-700">
+            {score.toLocaleString()}
+          </div>
+          
+          <div className="space-y-4">
+             <div className="grid grid-cols-2 gap-4 text-sm text-slate-400 mb-6">
+                <div className="bg-slate-700 p-3 rounded-lg">
+                  <div className="font-bold text-white text-lg">{score > 20000 ? 'Master' : score > 10000 ? 'Scholar' : 'Novice'}</div>
+                  <div>Rank</div>
+                </div>
+                <div className="bg-slate-700 p-3 rounded-lg">
+                   <div className="font-bold text-white text-lg">{QUESTIONS_PER_GAME}</div>
+                   <div>Questions</div>
+                </div>
+             </div>
+
+            <button 
+              onClick={startGame}
+              className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl transition-all flex items-center justify-center"
+            >
+              <RotateCcw size={20} className="mr-2" /> Play Again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Guard clause for safety if gameQuestions is empty during play (shouldn't happen)
+  if (!currentQuestion || !currentQuestion.options) return null;
+
+  return (
+    <div className="min-h-screen bg-slate-900 text-white font-sans flex flex-col">
+      {/* Header */}
+      <div className="bg-slate-800 p-4 shadow-lg z-10">
+        <div className="max-w-2xl mx-auto flex justify-between items-center">
+          <div className="flex flex-col">
+            <span className="text-xs text-slate-400 uppercase tracking-wider">Score</span>
+            <span className="text-xl font-bold text-blue-400">{score.toLocaleString()}</span>
+          </div>
+          
+          <div className="flex flex-col items-end">
+             <span className="text-xs text-slate-400 uppercase tracking-wider">Question</span>
+             <span className="text-xl font-bold">{currentQuestionIndex + 1} <span className="text-slate-500 text-sm">/ {QUESTIONS_PER_GAME}</span></span>
+          </div>
+        </div>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="h-1 bg-slate-800 w-full">
+        <div 
+          className="h-full bg-blue-500 transition-all duration-300" 
+          style={{ width: `${progressPercent}%` }}
+        />
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col items-center justify-center p-4 max-w-2xl mx-auto w-full">
+        
+        {/* Timer Bar */}
+        <div className="w-full h-3 bg-slate-700 rounded-full mb-8 overflow-hidden border border-slate-600 relative">
+          <div 
+            className={`h-full ${timerColor} transition-all duration-1000 ease-linear`}
+            style={{ width: `${timerPercent}%` }}
+          />
+          <div className="absolute top-0 w-full h-full flex items-center justify-center text-[10px] font-bold tracking-widest text-white drop-shadow-md">
+            {timeLeft}s
+          </div>
+        </div>
+
+        {/* Question */}
+        <div className="bg-slate-800 rounded-2xl p-6 shadow-xl border border-slate-700 w-full mb-6">
+          <h3 className="text-xl md:text-2xl font-bold leading-tight text-white">
+            {currentQuestion.question}
+          </h3>
+        </div>
+
+        {/* Options */}
+        <div className="grid grid-cols-1 gap-3 w-full">
+          {currentQuestion.options.map((option, idx) => {
+            let btnClass = "bg-slate-700 hover:bg-slate-600 border-slate-600";
+            
+            // Reveal styling in feedback mode
+            if (gameState === 'feedback') {
+              if (option.isCorrect) {
+                btnClass = "bg-green-600 border-green-500 ring-2 ring-green-400";
+              } else if (selectedOption === option && !option.isCorrect) {
+                btnClass = "bg-red-600 border-red-500 opacity-50";
+              } else {
+                btnClass = "bg-slate-700 opacity-50";
+              }
+            }
+
+            return (
+              <button
+                key={idx}
+                disabled={gameState === 'feedback'}
+                onClick={() => handleAnswer(option)}
+                className={`p-4 rounded-xl text-left border-2 font-medium transition-all transform active:scale-98 flex justify-between items-center ${btnClass}`}
+              >
+                <span>{option.text}</span>
+                {gameState === 'feedback' && option.isCorrect && <CheckCircle size={20} className="text-white" />}
+                {gameState === 'feedback' && selectedOption === option && !option.isCorrect && <XCircle size={20} className="text-white" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Feedback Overlay */}
+      {gameState === 'feedback' && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-slate-800 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-600 overflow-hidden animate-in slide-in-from-bottom-10 duration-300">
+            <div className={`p-4 text-center ${isCorrect ? 'bg-green-600' : timeLeft === 0 ? 'bg-yellow-600' : 'bg-red-600'}`}>
+              <h2 className="text-2xl font-bold text-white flex items-center justify-center">
+                {isCorrect ? (
+                  <><Trophy className="mr-2" /> Correct!</>
+                ) : timeLeft === 0 ? (
+                  <><Clock className="mr-2" /> Time's Up!</>
+                ) : (
+                  <><AlertCircle className="mr-2" /> Incorrect</>
+                )}
+              </h2>
+              {isCorrect && <p className="text-green-100 font-medium mt-1">+{1000 + (timeLeft*100)} Points</p>}
+              {!isCorrect && timeLeft > 0 && <p className="text-red-100 font-medium mt-1">-500 Points</p>}
+            </div>
+            
+            <div className="p-6">
+              <div className="bg-slate-700/50 rounded-lg p-4 mb-6 border border-slate-600">
+                <span className="text-blue-400 text-xs font-bold uppercase tracking-wider block mb-2">Rationale</span>
+                <p className="text-slate-300 text-sm leading-relaxed">
+                  {currentQuestion.rationale}
+                </p>
+              </div>
+              
+              <button 
+                onClick={nextQuestion}
+                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl shadow-lg transition-colors flex items-center justify-center"
+              >
+                {currentQuestionIndex < gameQuestions.length - 1 ? (
+                  <>Next Question <ArrowRight size={20} className="ml-2" /></>
+                ) : (
+                  <>See Results <Trophy size={20} className="ml-2" /></>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
